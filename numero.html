@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificador de Números Primos</title>
+    <!-- Importar Tailwind CSS para un diseño moderno y rápido -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cargar iconos de Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Pequeña animación para la aparición del resultado */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4 font-sans text-slate-800">
+
+    <!-- Contenedor Principal de la Tarjeta -->
+    <div class="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full border border-slate-100">
+        
+        <!-- Encabezado -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 mb-4">
+                <i data-lucide="calculator" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Números Primos</h1>
+            <p class="text-slate-500 mt-2 text-sm">Descubre si un número es divisible únicamente por 1 y por sí mismo.</p>
+        </div>
+
+        <!-- Área de Entrada -->
+        <div class="space-y-4">
+            <div>
+                <label for="numeroInput" class="block text-sm font-medium text-slate-700 mb-1">Ingresa un número entero:</label>
+                <input 
+                    type="number" 
+                    id="numeroInput" 
+                    class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors duration-200 outline-none text-lg"
+                    placeholder="Ejemplo: 17"
+                    autofocus
+                >
+            </div>
+            
+            <button 
+                onclick="verificarNumero()" 
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+            >
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                Verificar Número
+            </button>
+        </div>
+
+        <!-- Contenedor del Resultado (oculto por defecto) -->
+        <div id="resultadoContainer" class="hidden mt-6 p-4 rounded-lg text-center font-medium">
+            <!-- El icono y el mensaje se inyectarán mediante JavaScript -->
+            <div id="resultadoIcono" class="flex justify-center mb-2 hidden"></div>
+            <p id="resultadoTexto" class="text-lg"></p>
+            <p id="resultadoExplicacion" class="text-sm mt-1 opacity-80"></p>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar los iconos de Lucide
+        lucide.createIcons();
+
+        // Función matemática para verificar si un número es primo
+        function esPrimo(numero) {
+            // Los números menores o iguales a 1 no son primos
+            if (numero <= 1) return false;
+            
+            // 2 y 3 son números primos
+            if (numero <= 3) return true;
+            
+            // Si es divisible por 2 o 3, no es primo
+            if (numero % 2 === 0 || numero % 3 === 0) return false;
+            
+            // Verificar divisibilidad hasta la raíz cuadrada del número
+            // (Optimizamos saltando de 6 en 6, ya que todos los primos > 3 tienen la forma 6k ± 1)
+            for (let i = 5; i * i <= numero; i += 6) {
+                if (numero % i === 0 || numero % (i + 2) === 0) {
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+
+        // Función principal manejadora del evento del botón
+        function verificarNumero() {
+            const inputElement = document.getElementById('numeroInput');
+            const valorInput = inputElement.value;
+            
+            const contenedor = document.getElementById('resultadoContainer');
+            const texto = document.getElementById('resultadoTexto');
+            const explicacion = document.getElementById('resultadoExplicacion');
+            const iconoContenedor = document.getElementById('resultadoIcono');
+
+            // Resetear estilos y clases del contenedor
+            contenedor.className = 'mt-6 p-4 rounded-lg text-center animate-fade-in border';
+            iconoContenedor.innerHTML = '';
+            iconoContenedor.classList.remove('hidden');
+
+            // Validar que la entrada no esté vacía y sea un número válido
+            if (valorInput === '') {
+                mostrarError('Por favor, ingresa un número.');
+                return;
+            }
+
+            const numero = Number(valorInput);
+
+            // Validar que sea un número entero
+            if (!Number.isInteger(numero)) {
+                mostrarError('Por favor, ingresa un número entero sin decimales.');
+                return;
+            }
+
+            // Validaciones especiales para números negativos, 0 y 1
+            if (numero < 0) {
+                mostrarError('Los números negativos no se consideran primos.');
+                return;
+            }
+            if (numero === 0 || numero === 1) {
+                mostrarResultadoFalso(numero, `El ${numero} no es primo por definición. Solo tiene un divisor.`);
+                return;
+            }
+
+            // Lógica principal
+            if (esPrimo(numero)) {
+                mostrarResultadoVerdadero(numero);
+            } else {
+                // Encontrar el divisor más pequeño para mostrar una explicación
+                let divisor = encontrarMenorDivisor(numero);
+                mostrarResultadoFalso(numero, `Es divisible por ${divisor}.`);
+            }
+        }
+
+        // Función auxiliar para encontrar el divisor más pequeño (mayor que 1)
+        function encontrarMenorDivisor(n) {
+            if (n % 2 === 0) return 2;
+            if (n % 3 === 0) return 3;
+            for (let i = 5; i * i <= n; i += 6) {
+                if (n % i === 0) return i;
+                if (n % (i + 2) === 0) return i + 2;
+            }
+            return n;
+        }
+
+        // Utilidades para mostrar la UI según el estado
+        function mostrarError(mensaje) {
+            const contenedor = document.getElementById('resultadoContainer');
+            contenedor.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+            document.getElementById('resultadoTexto').textContent = 'Entrada inválida';
+            document.getElementById('resultadoExplicacion').textContent = mensaje;
+            document.getElementById('resultadoIcono').innerHTML = '<i data-lucide="alert-triangle" class="w-8 h-8 text-amber-500"></i>';
+            lucide.createIcons();
+            contenedor.classList.remove('hidden');
+        }
+
+        function mostrarResultadoVerdadero(numero) {
+            const contenedor = document.getElementById('resultadoContainer');
+            contenedor.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+            document.getElementById('resultadoTexto').innerHTML = `¡El número <strong>${numero}</strong> es PRIMO!`;
+            document.getElementById('resultadoExplicacion').textContent = 'Solo se puede dividir exactamente entre 1 y sí mismo.';
+            document.getElementById('resultadoIcono').innerHTML = '<i data-lucide="shield-check" class="w-8 h-8 text-emerald-500"></i>';
+            lucide.createIcons();
+            contenedor.classList.remove('hidden');
+        }
+
+        function mostrarResultadoFalso(numero, razon) {
+            const contenedor = document.getElementById('resultadoContainer');
+            contenedor.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+            document.getElementById('resultadoTexto').innerHTML = `El número <strong>${numero}</strong> NO es primo.`;
+            document.getElementById('resultadoExplicacion').textContent = razon;
+            document.getElementById('resultadoIcono').innerHTML = '<i data-lucide="x-octagon" class="w-8 h-8 text-rose-500"></i>';
+            lucide.createIcons();
+            contenedor.classList.remove('hidden');
+        }
+
+        // Permitir usar la tecla "Enter" para verificar
+        document.getElementById('numeroInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                verificarNumero();
+            }
+        });
+    </script>
+</body>
+</html>
